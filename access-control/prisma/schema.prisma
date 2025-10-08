@@ -1,0 +1,71 @@
+// Datasource
+datasource db {
+  provider = postgresql
+  url      = env(DATABASE_URL)
+}
+
+// Generator
+generator client {
+  provider = prisma-client-js
+}
+
+// Roles enum
+enum Role {
+  VISITOR
+  STAFF
+  VIP
+  SECURITY_AGENT
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  role      Role
+  badges    Badge[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Badge {
+  id        String   @id @default(cuid())
+  uid       String   @unique // physical badge UID
+  owner     User?    @relation(fields: [ownerId], references: [id])
+  ownerId   String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  logs      AccessLog[]
+}
+
+model Zone {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  rules     AccessRule[]
+  logs      AccessLog[]
+}
+
+model AccessRule {
+  id        String   @id @default(cuid())
+  role      Role
+  zone      Zone     @relation(fields: [zoneId], references: [id])
+  zoneId    String
+  allowed   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([role, zoneId])
+}
+
+model AccessLog {
+  id        String   @id @default(cuid())
+  badge     Badge    @relation(fields: [badgeId], references: [id])
+  badgeId   String
+  zone      Zone     @relation(fields: [zoneId], references: [id])
+  zoneId    String
+  granted   Boolean
+  reason    String?
+  createdAt DateTime @default(now())
+}
